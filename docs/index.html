@@ -8,10 +8,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
 
-  <header class="masthead">
-    <div class="wordmark">
+<!-- Site nav: shared by index.html, privacy.html and signing.html; keep the
+     three copies in step. -->
+<div class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html">
       <!-- Brand mark: the V-monogram. Kept in step with the one true shape in
            lib/ui/brand/vaultify_mark.dart; change it there first. -->
       <svg class="mark" viewBox="0 0 1024 1024" fill="currentColor" aria-hidden="true">
@@ -19,111 +21,256 @@
         <circle cx="512" cy="420" r="70"/>
         <path d="M487 466 L537 466 L548 532 L476 532 Z"/>
       </svg>
-      <h1>Vaultify</h1>
+      Vaultify
+    </a>
+    <nav>
+      <a href="#download" class="hide-sm">Download</a>
+      <a href="#security" class="hide-sm">Security</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="signing.html">Signing</a>
+      <a href="https://github.com/niyexdroid/vaultify">GitHub</a>
+    </nav>
+  </div>
+</div>
+
+<!-- Hero: the promise, the download buttons, and a styled specimen of the
+     generator panel. -->
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <span class="eyebrow">Offline by design</span>
+      <h1>Strong passwords, kept on your own device.</h1>
+      <p class="lede">Vaultify generates passwords, stores them in one encrypted
+      vault file on your computer or phone, and shows your two-factor codes.
+      No account to create. Nothing to sync. No internet connection, ever.</p>
+      <div class="cta">
+        <a class="btn" href="#download">Download for Windows or Android</a>
+        <a class="btn secondary" href="https://github.com/niyexdroid/vaultify">Read the source</a>
+      </div>
+      <p class="cta-note">Free and open source under the Apache License 2.0 ·
+      Version 1.0.0</p>
     </div>
-    <p class="tagline">Strong passwords, kept in an encrypted vault on your own device. No account. No sync. No internet.</p>
-  </header>
 
-  <!-- Downloads: links go to the latest release page rather than to a file,
-       because the filenames carry the version number and change every release. -->
-  <div class="downloads">
-    <a class="btn" href="https://github.com/niyexdroid/vaultify/releases/latest">Download for Windows or Android</a>
-    <a class="btn secondary" href="https://github.com/niyexdroid/vaultify">Source on GitHub</a>
+    <!-- Specimen: a sample of the generator and saved list, drawn in CSS from
+         the app's own colour tokens. Decorative, not a screenshot. -->
+    <div class="specimen" aria-hidden="true">
+      <div class="label">Generated password</div>
+      <div class="password">7qT&amp;vR2m#Lx9pD!wZ</div>
+      <div class="meter"><i style="width: 100%"></i></div>
+      <div class="strength">Very strong</div>
+      <div class="rows">
+        <div class="row">
+          <span class="dot"></span>
+          <span class="who"><b>Email</b><span>me@example.com</span></span>
+          <span class="code">••••••••</span>
+        </div>
+        <div class="row">
+          <span class="dot"></span>
+          <span class="who"><b>Bank</b><span>Two-factor code</span></span>
+          <span class="code">418 203</span>
+        </div>
+      </div>
+    </div>
   </div>
+</div>
 
-  <h2>What you can install today</h2>
+<!-- Downloads: links go to the latest release page rather than to a file,
+     because the filenames carry the version number and change every release. -->
+<section class="tint" id="download">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Download</h2>
+      <p>Every file on the release page is built by GitHub Actions from this
+      public source. Windows and Android are supported; the Apple builds are
+      unsigned previews until there is an Apple Developer account.</p>
+    </div>
 
-  <table>
-    <tr><th>Platform</th><th>File</th><th>Status</th></tr>
-    <tr>
-      <td>Windows 10 / 11</td>
-      <td><code>Vaultify-&lt;version&gt;-Setup.exe</code></td>
-      <td>Supported. Installs for the current user, no admin needed.</td>
-    </tr>
-    <tr>
-      <td>Android 10 or newer</td>
-      <td><code>Vaultify-&lt;version&gt;.apk</code></td>
-      <td>Supported. Install the APK directly; not on Google Play yet.</td>
-    </tr>
-    <tr>
-      <td>macOS</td>
-      <td><code>Vaultify-&lt;version&gt;.dmg</code></td>
-      <td>Preview. Builds and runs, but is unsigned and not yet tested on a Mac.</td>
-    </tr>
-    <tr>
-      <td>iOS</td>
-      <td><code>Vaultify-&lt;version&gt;-ios-unsigned.zip</code></td>
-      <td>Preview. Unsigned, so it cannot be installed from here yet.</td>
-    </tr>
-  </table>
+    <div class="grid four">
+      <div class="card">
+        <span class="pill">Supported</span>
+        <h3>Windows 10 / 11</h3>
+        <p>Installs for the current user, no administrator needed.</p>
+        <code class="file">Vaultify-&lt;version&gt;-Setup.exe</code>
+      </div>
+      <div class="card">
+        <span class="pill">Supported</span>
+        <h3>Android 10+</h3>
+        <p>Install the APK directly. Not on Google Play yet.</p>
+        <code class="file">Vaultify-&lt;version&gt;.apk</code>
+      </div>
+      <div class="card">
+        <span class="pill preview">Preview</span>
+        <h3>macOS</h3>
+        <p>Builds and runs, but is unsigned and not yet tested on a Mac.</p>
+        <code class="file">Vaultify-&lt;version&gt;.dmg</code>
+      </div>
+      <div class="card">
+        <span class="pill preview">Preview</span>
+        <h3>iOS</h3>
+        <p>Unsigned, so it cannot be installed from here yet.</p>
+        <code class="file">Vaultify-&lt;version&gt;-ios-unsigned.zip</code>
+      </div>
+    </div>
 
-  <!-- First-run warnings: both are expected for unsigned apps, and people
-       abandon the install if the page does not say so up front. -->
-  <div class="note">
-    <h3>Windows shows a blue warning the first time</h3>
-    <p>Vaultify is not code-signed yet, so Windows SmartScreen says the publisher is
-    unknown. To continue: <strong>More info</strong> &rarr; <strong>Run anyway</strong>.
-    If you would rather not, you can build it yourself from source — the
-    <a href="https://github.com/niyexdroid/vaultify/blob/main/.github/workflows/build.yml">build workflow</a>
-    is the same one that produces these files. How signing is handled, and who can
-    authorise it, is set out in the <a href="signing.html">code signing policy</a>.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/niyexdroid/vaultify/releases/latest">Go to the latest release</a>
+    </div>
   </div>
+</section>
 
-  <div class="note">
-    <h3>Android asks permission to install the APK</h3>
-    <p>Because the app does not come from the Play Store, Android asks you to allow
-    installs from your browser or file manager once. Open the downloaded
-    <code>.apk</code>, then allow the prompt that appears.</p>
+<!-- First-run warnings: both are expected for an unsigned app, and people
+     abandon the install if the page does not say so up front. -->
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Before you install</h2>
+      <p>Two prompts are normal for an app that does not come from a store, and
+      one check is worth doing yourself.</p>
+    </div>
+
+    <div class="note">
+      <h3>Windows shows a blue warning the first time</h3>
+      <p>Vaultify is <strong>not code-signed yet</strong>, so Windows SmartScreen
+      says the publisher is unknown. To continue: <strong>More info</strong>
+      &rarr; <strong>Run anyway</strong>. If you would rather not, you can build
+      it yourself from source — the
+      <a href="https://github.com/niyexdroid/vaultify/blob/main/.github/workflows/build.yml">build workflow</a>
+      is the same one that produces these files.</p>
+    </div>
+
+    <!-- Signing route: SignPath Foundation. Worded as a plan, not a fact, and
+         it stays that way until a signed installer actually ships; the detail
+         lives on signing.html. -->
+    <div class="card">
+      <h3>Signing is the next step, through SignPath Foundation</h3>
+      <p>Windows signing for Vaultify is set up to go through
+      <a href="https://signpath.org/">SignPath Foundation</a>, which signs
+      open-source projects for free. The release workflow already has the step
+      for it, switched off until the application is granted — so
+      <strong>today's installer is still unsigned</strong>. When the first signed
+      build ships, this page and the
+      <a href="signing.html">code signing policy</a> will say so, and the
+      publisher Windows shows will read SignPath Foundation. Until then, check
+      the hash.</p>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <h3>Android asks permission once</h3>
+        <p>Because the app does not come from the Play Store, Android asks you to
+        allow installs from your browser or file manager. Open the downloaded
+        <code>.apk</code>, then allow the prompt that appears.</p>
+      </div>
+      <div class="card">
+        <h3>Check that your download is intact</h3>
+        <p>Every release page lists the SHA-256 hash of each file. In PowerShell:
+        <code>Get-FileHash .\Vaultify-1.0.0-Setup.exe -Algorithm SHA256</code>.
+        If it does not match, delete the file and download it again. Details in
+        the <a href="signing.html">signing policy</a>.</p>
+      </div>
+    </div>
   </div>
+</section>
 
-  <div class="note">
-    <h3>Checking that your download is intact</h3>
-    <p>Every release page lists the <strong>SHA-256 hash</strong> of each file, so you
-    can confirm the one you downloaded is the one that was built. In PowerShell:
-    <code>Get-FileHash .\Vaultify-1.0.0-Setup.exe -Algorithm SHA256</code>. If it does
-    not match, delete the file and download it again. See the
-    <a href="signing.html">code signing policy</a> for the details.</p>
+<!-- Feature summary: one card per thing the app actually does today. -->
+<section class="tint">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>What it does</h2>
+      <p>Everything here works with the network switched off, because that is
+      the only way it works.</p>
+    </div>
+
+    <div class="grid three">
+      <div class="card">
+        <h3>Generates real passwords</h3>
+        <p>Pick the character sets and the length, from 4 to 128. The randomness
+        comes from your system's secure random source, never a shortcut.</p>
+      </div>
+      <div class="card">
+        <h3>Keeps them in one vault</h3>
+        <p>A single encrypted file, unlocked with a PIN or a password. Search it
+        by name or username, copy, or reveal for ten seconds.</p>
+      </div>
+      <div class="card">
+        <h3>Shows two-factor codes</h3>
+        <p>Add a code by scanning a QR code on the phone, or pasting an
+        <code>otpauth://</code> link or setup key on any platform.</p>
+      </div>
+      <div class="card">
+        <h3>Locks itself</h3>
+        <p>Locks when idle or on Ctrl+L, locks when a phone goes to the
+        background, and clears the clipboard 30 seconds after a copy.</p>
+      </div>
+      <div class="card">
+        <h3>Blocks the shoulder-surfers</h3>
+        <p>Screenshots are blocked on Android, app-switcher previews are hidden,
+        and fingerprint or Face ID can stand in for the PIN.</p>
+      </div>
+      <div class="card">
+        <h3>Backs up on your terms</h3>
+        <p>Export an encrypted backup file and carry it to another device
+        yourself. No cloud account is involved at any point.</p>
+      </div>
+    </div>
   </div>
+</section>
 
-  <h2>What it does</h2>
+<!-- Security and privacy: the two claims people are right to be sceptical
+     about, with the reason each one is checkable. -->
+<section id="security">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>How your vault is protected</h2>
+      <p>Two well-known building blocks, and one consequence worth knowing
+      before you start.</p>
+    </div>
 
-  <div class="card">
-    <ul>
-      <li>Generates passwords with the character sets you choose, using your system's secure random source.</li>
-      <li>Keeps them in one encrypted vault file, unlocked by a PIN or password.</li>
-      <li>Shows live two-factor codes for accounts that use them, added by scanning a QR code or pasting a key.</li>
-      <li>Locks itself when idle, clears the clipboard, and blocks screenshots on Android.</li>
-      <li>Exports an encrypted backup you can carry to another device.</li>
-    </ul>
+    <div class="grid two">
+      <div class="card">
+        <h3>Argon2id turns your PIN into a key</h3>
+        <p>Argon2id is deliberately slow and memory-hungry, which makes guessing
+        your PIN expensive rather than instant. Your PIN itself is never
+        stored anywhere.</p>
+      </div>
+      <div class="card">
+        <h3>AES-GCM encrypts and checks the vault</h3>
+        <p>AES-GCM also detects tampering, so a modified vault file fails to open
+        rather than opening with contents someone else chose.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <h3>There is no password reset</h3>
+      <p>Because your PIN is never stored and never sent anywhere, nobody —
+      including whoever wrote this app — can recover it. If you forget it, the
+      vault stays unreadable. Export an encrypted backup and keep your PIN
+      somewhere safe.</p>
+    </div>
+
+    <div class="card">
+      <h3>Privacy, briefly</h3>
+      <p>Vaultify has no servers, because it never connects to anything. The
+      Android release build is not even granted internet permission, so the app
+      cannot send your data anywhere whether or not you believe this page.
+      Nothing is collected, and there is no analytics or crash reporting. This
+      site is plain static files with no fonts, scripts or trackers loaded from
+      anywhere else. <a href="privacy.html">Read the full privacy policy</a>.</p>
+    </div>
   </div>
+</section>
 
-  <h2>Privacy, briefly</h2>
-
-  <p>Vaultify has no servers, because it never connects to anything. The Android release
-  build is not even granted internet permission, so the app cannot send your data
-  anywhere, whether or not you believe this page. Nothing is collected, and there is
-  no analytics or crash reporting.</p>
-
-  <p><a href="privacy.html">Read the full privacy policy</a></p>
-
-  <h2>How your vault is protected</h2>
-
-  <div class="card">
-    <p>Your PIN or password is turned into an encryption key with <strong>Argon2id</strong>,
-    a function deliberately slow and memory-hungry to make guessing expensive. The vault
-    itself is encrypted with <strong>AES-GCM</strong>, which also detects tampering: a
-    modified vault file fails to open rather than opening with wrong contents.</p>
-    <p>Your PIN is never stored, so it cannot be read off the device — and it also cannot
-    be recovered. If you forget it, the vault is unreadable. Keep an encrypted backup.</p>
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="https://github.com/niyexdroid/vaultify">Source and issues on GitHub</a>
+      <a href="https://github.com/niyexdroid/vaultify/releases/latest">Releases</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="signing.html">Code signing</a>
+    </div>
+    <p>Vaultify is free and open source under the Apache License 2.0.</p>
   </div>
+</footer>
 
-  <footer>
-    <p>Vaultify is free and open source under the Apache License 2.0.
-    <a href="https://github.com/niyexdroid/vaultify">Source and issues on GitHub</a> ·
-    <a href="privacy.html">Privacy</a> ·
-    <a href="signing.html">Code signing</a></p>
-  </footer>
-
-</main>
 </body>
 </html>
