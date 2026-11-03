@@ -49,3 +49,8 @@ app.*.map.json
 
 # UI design pass: regenerate with `flutter test tool/capture_screens.dart --update-goldens`
 tool/screens/
+
+# Local secrets: API keys for dev tooling (never committed; repo is public)
+.env
+.env.*
+!.env.example
