@@ -135,6 +135,11 @@ abstract final class FontSizes {
   static const double heading = 18;
   static const double passwordDesktop = 18;
   static const double passwordMobile = 20;
+
+  // TOTP codes: shown larger than a password, because the digits are read
+  // off the screen and typed somewhere else before they expire.
+  static const double totpDesktop = 24;
+  static const double totpMobile = 28;
 }
 
 /// Minimum touch target on mobile.

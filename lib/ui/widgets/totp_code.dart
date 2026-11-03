@@ -97,7 +97,10 @@ class _TotpCodeViewState extends ConsumerState<TotpCodeView> {
                     ? 'Two-factor code loading'
                     : 'Two-factor code $code',
                 style: passwordTextStyle(c, mobile: widget.mobile).copyWith(
-                  fontSize: FontSizes.title,
+                  fontSize: widget.mobile
+                      ? FontSizes.totpMobile
+                      : FontSizes.totpDesktop,
+                  fontWeight: FontWeight.w600,
                   color: c.primary,
                   letterSpacing: 1.5,
                 ),
