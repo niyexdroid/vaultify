@@ -1,42 +1,55 @@
 /* Download site: shared styles for the GitHub Pages pages in docs/.
    Plain CSS on purpose - the site is a handful of static files with no build
    step, and no web fonts or third-party assets, so the page itself makes no
-   request anywhere. That matches what the app claims about being offline. */
+   request anywhere. That matches what the app claims about being offline.
 
-/* Theme tokens: light values first, dark overridden below. The values are the
-   app's own tokens from lib/ui/theme.dart, so the site and the app look related. */
+   Vaultify's own visual language: dark-first surfaces, monospace captions and
+   parameter tables, so the site reads like the tool's documentation rather than
+   an advert. Everything here is hand-written plain CSS with no utility
+   framework and no icon font - the page's privacy claim depends on it. */
+
+/* Theme tokens: dark is the designed default, light is derived from it and
+   stays close to the app's own tokens in lib/ui/theme.dart. */
 :root {
-  --bg: #ffffff;
-  --bg-tint: #f5f6f7;
-  --panel: #ffffff;
-  --panel-soft: #f5f6f7;
-  --ink: #16181a;
-  --ink-soft: #5f6368;
-  --line: #e3e5e8;
-  --brand: #1a9e5b;
-  --brand-soft: #dcf2e5;
-  --brand-ink: #ffffff;
-  --warn-bg: #fff8ec;
-  --warn-line: #f0dcb4;
-  --shadow: 0 1px 2px rgba(22, 24, 26, 0.05), 0 8px 24px rgba(22, 24, 26, 0.06);
+  --bg: #0f1412;
+  --bg-band: #0a0f0d;
+  --panel: #181d1b;
+  --panel-high: #1c211e;
+  --panel-soft: #262b29;
+  --ink: #dfe4e0;
+  --ink-soft: #bccabd;
+  --ink-dim: #879488;
+  --line: #2b352d;
+  --line-soft: #202a23;
+  --brand: #60dd96;
+  --brand-soft: rgba(96, 221, 150, 0.12);
+  --brand-ink: #00391e;
+  --warn: #feb956;
+  --warn-bg: rgba(254, 185, 86, 0.07);
+  --warn-line: rgba(254, 185, 86, 0.28);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35);
   --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --bg: #111315;
-    --bg-tint: #16191b;
-    --panel: #1b1e21;
-    --panel-soft: #16191b;
-    --ink: #eceef0;
-    --ink-soft: #a0a6ac;
-    --line: #2c3034;
-    --brand: #3dbe7a;
-    --brand-soft: #173b28;
-    --brand-ink: #08210f;
-    --warn-bg: #241e14;
-    --warn-line: #463a22;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+    --bg: #ffffff;
+    --bg-band: #f4f7f4;
+    --panel: #ffffff;
+    --panel-high: #f7faf7;
+    --panel-soft: #eef2ee;
+    --ink: #11170f;
+    --ink-soft: #46524a;
+    --ink-dim: #6c7a70;
+    --line: #dde5de;
+    --line-soft: #e8eee9;
+    --brand: #11794a;
+    --brand-soft: #dcf2e5;
+    --brand-ink: #ffffff;
+    --warn: #8a5a00;
+    --warn-bg: #fff8ec;
+    --warn-line: #f0dcb4;
+    --shadow: 0 1px 2px rgba(17, 23, 15, 0.05), 0 8px 24px rgba(17, 23, 15, 0.06);
   }
 }
 
@@ -50,19 +63,41 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Page frame: one column, 16px side gutters so nothing touches a phone edge. */
-.wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
-.wrap.narrow { max-width: 740px; }
+/* Page frame: one column, side gutters so nothing touches a phone edge. */
+.wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+.wrap.narrow { max-width: 760px; }
+@media (max-width: 540px) { .wrap { padding: 0 16px; } }
 
 h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.25; }
-h2 { margin: 0 0 8px; font-size: 1.45rem; }
+h2 { margin: 0 0 8px; font-size: 1.75rem; letter-spacing: -0.025em; }
 h3 { margin: 0 0 6px; font-size: 1.02rem; }
 a { color: var(--brand); text-underline-offset: 2px; }
 p { margin: 0 0 12px; }
 p:last-child { margin-bottom: 0; }
 
-/* Site nav: brand mark plus the other pages, sticky so the download link is
-   always one click away on a long page. */
+/* Monospace caption: the small uppercase label used above panels and inside
+   the vault specimen. The design leans on it to read as a tool, not an advert. */
+.cap {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+}
+
+/* Icons: one inline SVG sprite defined at the top of the page, so no icon font
+   is fetched from anywhere. */
+.glyph { width: 18px; height: 18px; flex: none; }
+.tile {
+  width: 34px; height: 34px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--brand-soft); color: var(--brand);
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+
+/* Site nav: brand mark, version chip, and the other pages. Sticky so the
+   download link is always one click away on a long page. */
 .topbar {
   position: sticky;
   top: 0;
@@ -70,16 +105,25 @@ p:last-child { margin-bottom: 0; }
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
-.topbar .wrap { display: flex; align-items: center; gap: 16px; height: 60px; }
+.topbar .wrap { display: flex; align-items: center; gap: 14px; height: 62px; }
 .topbar .brand { display: flex; align-items: center; gap: 9px; font-weight: 650; text-decoration: none; color: var(--ink); }
-.topbar nav { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; font-size: 0.92rem; min-width: 0; }
+.topbar nav { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 20px; font-size: 0.9rem; min-width: 0; }
 .topbar nav a { color: var(--ink-soft); text-decoration: none; white-space: nowrap; }
 .topbar nav a:hover { color: var(--ink); }
+
+/* Version chip beside the wordmark: says which release the page describes. */
+.ver {
+  font-family: var(--mono); font-size: 0.66rem; font-weight: 600;
+  padding: 2px 7px; border-radius: 5px;
+  background: var(--brand-soft); color: var(--brand);
+  border: 1px solid var(--line);
+}
+
 /* Narrow screens: drop the links the page itself already offers, so the row
    never grows wider than the phone and pushes the whole page sideways. */
 @media (max-width: 640px) {
-  .topbar nav { gap: 6px 14px; font-size: 0.86rem; }
-  .topbar nav a.hide-sm { display: none; }
+  .topbar nav { gap: 6px 14px; font-size: 0.85rem; }
+  .topbar nav a.hide-sm, .topbar .ver { display: none; }
 }
 
 /* Brand mark: the V-monogram, same shape as the app icon. It inherits
@@ -87,125 +131,229 @@ p:last-child { margin-bottom: 0; }
 .mark { flex: none; color: var(--brand); }
 .topbar .mark { width: 26px; height: 26px; }
 
-/* Hero: the name, the one-line promise, the download buttons, and a styled
-   specimen of the generator panel beside them on wide screens. */
-.hero { padding: 56px 0 8px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 44px; align-items: center; }
-@media (max-width: 820px) { .hero { grid-template-columns: 1fr; gap: 32px; padding-top: 40px; } }
-.hero h1 { margin: 16px 0 0; font-size: 2.9rem; }
-@media (max-width: 480px) { .hero h1 { font-size: 2.2rem; } }
-.hero .lede { margin: 16px 0 0; color: var(--ink-soft); font-size: 1.15rem; }
+/* Hero: the name, the one-line promise, the download buttons, and the vault
+   specimen beside them on wide screens. */
+.hero { padding: 72px 0 76px; display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 48px; align-items: center; }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 36px; padding: 44px 0 48px; } }
+.hero h1 { margin: 18px 0 0; font-size: 3.1rem; letter-spacing: -0.035em; }
+@media (max-width: 480px) { .hero h1 { font-size: 2.15rem; } }
+.hero .lede { margin: 18px 0 0; color: var(--ink-soft); font-size: 1.12rem; max-width: 34em; }
 
 /* Eyebrow pill above the title - says the one thing that sets Vaultify apart. */
 .eyebrow {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 5px 11px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 12px; border-radius: 999px;
   background: var(--brand-soft); color: var(--brand);
-  font-size: 0.82rem; font-weight: 600;
+  border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 0.68rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.1em;
 }
+.eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
 
-.cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 0; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0 0; }
 .btn {
-  display: inline-block; padding: 13px 22px; border-radius: 10px;
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 13px 22px; border-radius: 10px;
   background: var(--brand); color: var(--brand-ink);
   font-weight: 650; text-decoration: none; border: 1px solid transparent;
 }
-.btn:hover { filter: brightness(1.06); }
-.btn.secondary { background: var(--panel); color: var(--ink); border-color: var(--line); }
-.cta-note { margin: 14px 0 0; color: var(--ink-soft); font-size: 0.88rem; }
+.btn:hover { filter: brightness(1.07); }
+.btn.secondary { background: var(--panel-high); color: var(--ink); border-color: var(--line); }
+.btn.secondary:hover { background: var(--panel-soft); filter: none; }
 
-/* Specimen panel: a styled sample of what the generator and the saved list
-   show. Decorative markup, not a screenshot; it uses the app's real tokens. */
-.specimen {
+/* Fact line under the buttons: licence and version, split by middots. */
+.cta-note { margin: 18px 0 0; color: var(--ink-dim); font-size: 0.84rem; font-family: var(--mono); }
+
+/* Vault specimen: a styled sample of what the app shows once unlocked. It is
+   decorative markup rather than a screenshot, drawn from the same tokens. */
+.vault {
   background: var(--panel); border: 1px solid var(--line);
-  border-radius: 14px; padding: 18px; box-shadow: var(--shadow);
+  border-radius: 14px; box-shadow: var(--shadow); overflow: hidden;
 }
-.specimen .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
-.specimen .password {
-  margin: 8px 0 14px; padding: 12px 14px;
-  background: var(--panel-soft); border: 1px solid var(--line); border-radius: 8px;
-  font-family: var(--mono); font-size: 1rem; word-break: break-all; color: var(--ink);
+.vault-head {
+  display: flex; align-items: center; gap: 9px;
+  padding: 11px 14px; border-bottom: 1px solid var(--line);
+  background: var(--panel-high);
 }
-/* Strength bar: one continuous bar with the label beside it, the same shape
-   the app draws in lib/ui/widgets/strength_bar.dart. */
-.meter { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; margin-bottom: 8px; }
-.meter i { display: block; height: 100%; background: var(--brand); }
-.specimen .strength { font-size: 0.86rem; color: var(--brand); font-weight: 600; }
-.specimen .rows { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 12px; }
-.specimen .row { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
-.specimen .row .dot { width: 26px; height: 26px; flex: none; border-radius: 7px; background: var(--brand-soft); }
-.specimen .row .who { display: grid; }
-.specimen .row .who b { font-weight: 600; }
-.specimen .row .who span { color: var(--ink-soft); font-size: 0.8rem; }
-.specimen .row .code { margin-left: auto; font-family: var(--mono); color: var(--ink-soft); letter-spacing: 0.08em; }
+.vault-head .live { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); flex: none; }
+.vault-head .name { font-family: var(--mono); font-size: 0.78rem; color: var(--ink); }
+.vault-head .state { font-family: var(--mono); font-size: 0.68rem; color: var(--ink-dim); }
+.vault-head .kdf { margin-left: auto; display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 0.68rem; color: var(--ink-dim); }
+.vault-head .kdf .glyph { width: 13px; height: 13px; }
+.vault-body { padding: 16px 14px; }
+
+/* Caption row inside the specimen: left label, right-hand detail. */
+.vault-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+
+.vault .pw {
+  padding: 13px 14px; border-radius: 9px;
+  background: var(--bg-band); border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 0.95rem; color: var(--brand);
+  word-break: break-all;
+}
+
+/* Strength meter: four segments, the shape the app draws in
+   lib/ui/widgets/strength_bar.dart. */
+.meter { display: flex; gap: 5px; margin: 12px 0 7px; }
+.meter i { height: 4px; flex: 1; border-radius: 2px; background: var(--line); }
+.meter i.on { background: var(--brand); }
+.vault .strength { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-dim); }
+.vault .strength b { color: var(--brand); font-weight: 600; }
+
+/* Saved entries: the vault inventory rows under the generator. */
+.inv { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--line); }
+.inv .rows { display: grid; gap: 9px; margin-top: 11px; }
+.inv .row {
+  display: flex; align-items: center; gap: 11px;
+  padding: 11px 12px; border-radius: 9px;
+  background: var(--panel-high); border: 1px solid var(--line-soft);
+}
+.inv .row .tile { width: 28px; height: 28px; border-radius: 8px; margin: 0; }
+.inv .row .who { display: grid; min-width: 0; }
+.inv .row .who b { font-size: 0.86rem; font-weight: 600; }
+.inv .row .who span { color: var(--ink-dim); font-size: 0.76rem; }
+.inv .row .code { margin-left: auto; font-family: var(--mono); font-size: 0.86rem; color: var(--ink-soft); letter-spacing: 0.08em; white-space: nowrap; }
+.inv .row .code.totp { color: var(--brand); }
+.vault-foot {
+  display: flex; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-top: 1px solid var(--line);
+  background: var(--panel-high);
+}
 
 /* Section rhythm: every band gets the same vertical space, alternating tint. */
-section { padding: 52px 0; }
-section.tint { background: var(--bg-tint); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.section-head { max-width: 640px; margin-bottom: 22px; }
+section { padding: 68px 0; }
+section.band { background: var(--bg-band); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+@media (max-width: 540px) { section { padding: 48px 0; } }
+.section-head { max-width: 640px; margin-bottom: 28px; }
 .section-head p { color: var(--ink-soft); }
 
 /* Card grids: platforms, features and the before-you-install notes. */
 .grid { display: grid; gap: 16px; }
+/* Grid children default to min-width:auto, which lets a wide child - the
+   SHA-256 command in the terminal card - stretch its track past the screen
+   and push the whole page sideways on a phone. Let them shrink instead. */
+.grid > * { min-width: 0; }
 .grid.two { grid-template-columns: repeat(2, 1fr); }
 .grid.three { grid-template-columns: repeat(3, 1fr); }
 .grid.four { grid-template-columns: repeat(4, 1fr); }
-@media (max-width: 820px) { .grid.three, .grid.four { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 540px) { .grid.two, .grid.three, .grid.four { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .grid.three, .grid.four { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .grid.two, .grid.three, .grid.four { grid-template-columns: 1fr; } }
 
 .card {
   background: var(--panel); border: 1px solid var(--line);
-  border-radius: 12px; padding: 18px 20px;
+  border-radius: 12px; padding: 20px;
   display: flex; flex-direction: column;
 }
-/* Download cards: the filename sits on the bottom edge of every card so the
-   four line up however long the description above them runs. */
-.card .file { margin-top: auto; }
-.card h3 { margin-top: 0; }
-.card p { color: var(--ink-soft); font-size: 0.94rem; }
+.card h3 { margin-top: 0; display: flex; align-items: center; gap: 9px; }
+.card h3 .glyph { color: var(--brand); }
+.card p { color: var(--ink-soft); font-size: 0.93rem; }
 .card ul { margin: 0; padding-left: 20px; }
 .card li { margin: 6px 0; }
 
+/* Download cards: platform name and status on one row, and the filename on the
+   bottom edge so the four cards line up however long the text above them runs. */
+.card .head { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.card .head h3 { margin: 0; font-size: 0.97rem; }
+/* Four across is tight at 1440px, so the platform name keeps one line and the
+   status pill never gets pushed onto a second row. */
+.grid.four .card .head h3 { white-space: nowrap; }
+.card .file {
+  display: block; margin-top: auto; padding: 9px 11px;
+  background: var(--bg-band); border: 1px solid var(--line-soft); border-radius: 8px;
+  font-family: var(--mono); font-size: 0.74rem; color: var(--ink-dim);
+  word-break: break-all;
+}
+
 /* Status pill: which platforms are supported and which are previews. */
 .pill {
-  display: inline-block; margin-bottom: 10px;
+  display: inline-block; margin-left: auto;
   padding: 3px 9px; border-radius: 999px;
-  font-size: 0.72rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em;
-  background: var(--brand-soft); color: var(--brand);
+  font-family: var(--mono); font-size: 0.64rem; font-weight: 650;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  background: var(--brand-soft); color: var(--brand); border: 1px solid var(--line);
 }
-.pill.preview { background: var(--panel-soft); color: var(--ink-soft); border: 1px solid var(--line); }
-.card .file { display: block; margin-top: 10px; font-family: var(--mono); font-size: 0.78rem; color: var(--ink-soft); word-break: break-all; }
+.pill.preview { background: var(--panel-soft); color: var(--ink-dim); }
 
-/* Notice box: used for the SmartScreen warning and anything else people must
-   read before they install. */
+/* Reference badge: the published standard a crypto card follows, set flush right. */
+.badge {
+  margin-left: auto; padding: 2px 8px; border-radius: 5px;
+  background: var(--panel-soft); border: 1px solid var(--line-soft);
+  font-family: var(--mono); font-size: 0.64rem; color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+/* Notice box: used for the SmartScreen warning and the no-password-reset
+   warning. The amber left edge marks the things people must read. */
 .note {
   background: var(--warn-bg); border: 1px solid var(--warn-line);
-  border-radius: 12px; padding: 16px 20px; margin: 16px 0;
+  border-left: 3px solid var(--warn);
+  border-radius: 12px; padding: 18px 20px; margin: 16px 0;
 }
-.note h3 { margin-top: 0; }
-.note p { font-size: 0.94rem; }
+.note h3 { margin: 6px 0; display: flex; align-items: center; gap: 9px; }
+.note h3 .glyph { color: var(--warn); }
+.note p { font-size: 0.93rem; color: var(--ink-soft); }
+.note .cap { color: var(--warn); }
+
+/* Parameter table: the key-derivation and cipher settings, taken from
+   lib/core/crypto/. Monospace so the numbers line up. */
+.spec { margin-top: auto; padding-top: 14px; }
+.spec div {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 7px 11px; background: var(--bg-band);
+  border: 1px solid var(--line-soft); border-bottom: 0;
+  font-family: var(--mono); font-size: 0.74rem;
+}
+.spec div:first-child { border-radius: 8px 8px 0 0; }
+.spec div:last-child { border-bottom: 1px solid var(--line-soft); border-radius: 0 0 8px 8px; }
+.spec span { color: var(--ink-dim); }
+.spec b { font-weight: 500; color: var(--ink-soft); }
+
+/* Terminal card: the exact command for checking a download's SHA-256 hash. */
+.term { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.term .term-head { display: flex; align-items: center; gap: 9px; padding: 20px 20px 0; }
+.term .term-head h3 { margin: 0; font-size: 1rem; }
+.term .term-head .glyph { color: var(--brand); }
+.term p { padding: 0 20px; margin: 8px 0 14px; color: var(--ink-soft); font-size: 0.93rem; }
+.term pre {
+  margin: 0; margin-top: auto; padding: 14px 18px;
+  background: var(--bg-band); border-top: 1px solid var(--line-soft);
+  font-family: var(--mono); font-size: 0.76rem; line-height: 1.9;
+  color: var(--ink-soft); overflow-x: auto;
+}
+.term pre .c { color: var(--ink-dim); }
 
 table { width: 100%; border-collapse: collapse; margin: 16px 0; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-dim); }
 
 code {
-  background: var(--panel-soft); border: 1px solid var(--line);
+  background: var(--panel-soft); border: 1px solid var(--line-soft);
   border-radius: 6px; padding: 1px 6px;
   font-family: var(--mono); font-size: 0.88em;
   overflow-wrap: anywhere;
 }
 
 /* Document pages (privacy, signing): a plain reading column. */
-.doc-head { padding: 44px 0 4px; }
-.doc-head h1 { margin: 0; font-size: 2.1rem; }
+.doc-head { padding: 52px 0 4px; }
+.doc-head h1 { margin: 0; font-size: 2.2rem; }
 .doc-head .lede { margin: 12px 0 0; color: var(--ink-soft); font-size: 1.08rem; }
-.doc-meta { margin: 18px 0 0; color: var(--ink-soft); font-size: 0.9rem; }
-.doc section { padding: 30px 0 0; }
-.doc h2 { margin-top: 0; font-size: 1.25rem; }
+.doc-meta { margin: 18px 0 0; color: var(--ink-dim); font-size: 0.86rem; font-family: var(--mono); }
+.doc section { padding: 32px 0 0; }
+.doc h2 { margin-top: 0; font-size: 1.3rem; }
 /* Policy pages: card text is the policy itself, so it keeps full contrast
    rather than the muted tone used for supporting text on the home page. */
 .doc .card p { color: var(--ink); font-size: 1rem; }
 
-footer { border-top: 1px solid var(--line); margin-top: 24px; padding: 28px 0 56px; color: var(--ink-soft); font-size: 0.9rem; }
-footer a { color: var(--ink-soft); }
+/* Footer: grouped link columns, the way a documentation site closes. */
+footer { border-top: 1px solid var(--line); padding: 44px 0 56px; color: var(--ink-dim); font-size: 0.9rem; background: var(--bg-band); }
+footer a { color: var(--ink-soft); text-decoration: none; }
+footer a:hover { color: var(--ink); text-decoration: underline; }
+footer .fgrid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 32px; }
+@media (max-width: 700px) { footer .fgrid { grid-template-columns: 1fr; gap: 24px; } }
+footer .brand { display: flex; align-items: center; gap: 9px; font-weight: 650; color: var(--ink); text-decoration: none; margin-bottom: 12px; }
+footer .mark { width: 22px; height: 22px; }
+footer .col h4 { margin: 0 0 12px; font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim); font-weight: 600; }
+footer .col a { display: block; margin-bottom: 8px; }
+/* Legacy single-row footer, still used by privacy.html and signing.html. */
 footer .links { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; }
+footer .links a { display: inline; }
