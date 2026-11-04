@@ -69,7 +69,7 @@
       runs <code>flutter analyze</code> and <code>flutter test</code> first and
       packages nothing if either fails.</p>
       <p>A release is produced only by pushing a version tag such as
-      <code>v1.0.0</code>, which the workflow turns into the version number carried
+      <code>v1.0.1</code>, which the workflow turns into the version number carried
       by the installer and the app. The run that produced each release is visible in
       the repository's <a href="https://github.com/niyexdroid/vaultify/actions">Actions
       history</a> to anyone who wants to read it.</p>
@@ -109,9 +109,9 @@
       <p>Each release page lists the <strong>SHA-256 hash</strong> of every file.
       Comparing the hash of your download against that list proves the file arrived
       intact and unmodified. In PowerShell:</p>
-      <p><code>Get-FileHash .\Vaultify-1.0.0-Setup.exe -Algorithm SHA256</code></p>
+      <p><code>Get-FileHash .\Vaultify-1.0.1-Setup.exe -Algorithm SHA256</code></p>
       <p>On macOS or Linux:</p>
-      <p><code>shasum -a 256 Vaultify-1.0.0.apk</code></p>
+      <p><code>shasum -a 256 Vaultify-1.0.1.apk</code></p>
       <p>If the result does not match the hash on the release page, delete the file
       and download it again from
       <a href="https://github.com/niyexdroid/vaultify/releases/latest">the releases

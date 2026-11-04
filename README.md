@@ -8,7 +8,7 @@ never leaves the device: no network access, no analytics, no crash reporting.
 
 ## Installing
 
-Current release: **v1.0.0**. Downloads:
+Current release: **v1.0.1**. Downloads:
 **<https://niyexdroid.github.io/vaultify/>** (or the
 [latest release](https://github.com/niyexdroid/vaultify/releases/latest)).
 
@@ -51,13 +51,13 @@ Pushing a version tag builds every platform and drafts a GitHub Release with
 the files attached. The workflow is `.github/workflows/build.yml`.
 
 ```bash
-# Set the version in pubspec.yaml first (1.0.0+1 style), commit, then:
-git tag v1.0.0
-git push origin v1.0.0
+# Set the version in pubspec.yaml first (1.0.1+2 style), commit, then:
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 It runs `flutter analyze` and `flutter test` first and packages nothing if
-either fails. The tag sets the version, so `v1.0.0` builds version 1.0.0 with
+either fails. The tag sets the version, so `v1.0.1` builds version 1.0.1 with
 the Actions run number as the build number. The release is left as a
 **draft** so the files can be checked before anyone sees it, so publishing is a
 manual step — until it is done, `releases/latest` has nothing to point at and
