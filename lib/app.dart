@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'ui/auto_lock_scope.dart';
 import 'ui/biometric_offer.dart';
+import 'ui/bridge_scope.dart';
 import 'ui/providers.dart';
 import 'ui/screens/damaged_screen.dart';
 import 'ui/screens/setup_screen.dart';
@@ -49,7 +50,11 @@ class LockGate extends ConsumerWidget {
           Phase.locked => UnlockScreen(type: value.unlockType!),
           Phase.damaged => DamagedScreen(hasBackup: value.hasBackup),
           Phase.unlocked => const AutoLockScope(
-              child: BiometricOffer(child: UnlockedHome()),
+              child: BiometricOffer(
+                // Browser extension bridge: the loopback listener lives
+                // inside the unlocked tree, so it stops on lock.
+                child: BridgeScope(child: UnlockedHome()),
+              ),
             ),
         },
       AsyncError() => const _StartupError(),

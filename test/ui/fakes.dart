@@ -16,6 +16,7 @@ import 'package:vaultify/core/vault/vault_file.dart';
 import 'package:vaultify/core/vault/vault_repository.dart';
 import 'package:vaultify/platform/backup_files.dart';
 import 'package:vaultify/platform/biometrics.dart';
+import 'package:vaultify/ui/bridge_scope.dart';
 import 'package:vaultify/ui/providers.dart';
 
 /// Widget test vault: in-memory stand-in for [VaultRepository], so screen
@@ -251,6 +252,7 @@ Future<void> pumpVaultify(
   DateTime Function()? clock,
   Biometrics? biometrics,
   BackupFiles? backupFiles,
+  File? bridgeFile,
 }) async {
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -258,6 +260,10 @@ Future<void> pumpVaultify(
       vaultRepositoryProvider.overrideWithValue(repo),
       settingsStoreProvider.overrideWithValue(store ?? FakeSettingsStore()),
       mobileLayoutProvider.overrideWithValue(mobile),
+      // Browser extension bridge: off unless a test asks for it, so no
+      // screen test binds a socket or writes the real handshake file.
+      bridgeEnabledProvider.overrideWithValue(bridgeFile != null),
+      if (bridgeFile != null) bridgeFileProvider.overrideWithValue(bridgeFile),
       if (clock != null) clockProvider.overrideWithValue(clock),
       if (biometrics != null)
         biometricsProvider.overrideWithValue(biometrics),

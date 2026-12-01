@@ -48,6 +48,19 @@ Future<void> configureDesktopWindow({WindowBounds? saved}) async {
   });
 }
 
+/// Browser extension bridge: brings the window forward so the approval
+/// prompt is seen, since the browser has focus when the extension asks.
+/// Does nothing on mobile, and a plugin that is not there is not an error.
+Future<void> raiseDesktopWindow() async {
+  if (!isDesktop) return;
+  try {
+    await windowManager.show();
+    await windowManager.focus();
+  } on Object {
+    // The prompt still shows; it may just be behind the browser.
+  }
+}
+
 /// Window size memory: centres the window if the position it was given
 /// lands outside every display that is currently connected.
 Future<void> _ensureOnScreen(Offset position, Size size) async {
