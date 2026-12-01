@@ -28,23 +28,37 @@ manager survives that, and pretending otherwise would shape the design wrongly.
 
 ## 2. How the host authenticates to the app
 
-The channel is a Windows named pipe (`\\.\pipe\vaultify.<sid>`, created with a
-DACL granting access only to the owning user SID) and, on macOS, a unix domain
-socket inside the app's own container directory with mode 0600. The app is the
-server and creates the channel only while the vault is unlocked.
+**Amended 2026-12-01, during implementation.** The first draft of this section
+specified a Windows named pipe with a user-only DACL, plus a peer process-id
+and executable-path check. Dart cannot do either: `dart:io` has no named pipe
+server API and no way to read a peer's process id, and Dart's unix domain
+socket support does not cover Windows. Building them would mean FFI wrappers
+around `CreateNamedPipe` and `GetNamedPipeClientProcessId` on Windows and a
+separate path on macOS — a large amount of new native code in the one place
+where a bug is most expensive. The channel below is what is actually built.
 
-OS-level access control is the first gate: another user, and a sandboxed
-process without access to that path, cannot connect at all.
+The channel is a TCP listener on `127.0.0.1` with an ephemeral port, created by
+the app only while the vault is unlocked and closed on lock. The app writes a
+handshake file next to its own data — `%LOCALAPPDATA%\Vaultify\bridge.json` on
+Windows, `~/Library/Application Support/Vaultify/bridge.json` on macOS —
+holding that port and a freshly generated random token, and deletes the file on
+lock. The host reads the file, connects, and sends the token with every
+request; the app compares it in constant time and drops a connection that gets
+it wrong.
 
-Peer identity is the second gate, and it is deliberately weak by design,
-because it cannot be strong. The app reads the connecting process id
-(`GetNamedPipeClientProcessId` on Windows, `LOCAL_PEERPID` via `getsockopt` on
-macOS) and the peer's executable path, and requires that path to be the host
-binary inside Vaultify's own install directory. This stops an accidental or
-careless connection by unrelated software. It does not stop a determined local
-attacker, who can replace the host binary or inject into it; code signing
-checks on the peer would raise that bar on Windows but are not available on an
-unsigned build, so no such check is claimed.
+What this gives up, stated plainly: loopback TCP can be connected to by any
+process running on the machine, and the token file can be read by any process
+running as this user, so the token proves "something that could read this
+user's own app data" and nothing more. The named pipe design would have proved
+the same thing — a local attacker as the same user can replace the host binary
+or inject into it either way, which is why the first draft already called peer
+identity weak. The protections that remain are real but modest: another *user*
+cannot read the file on a default Windows or macOS profile; the port is
+ephemeral, so it is not guessable from outside; the listener exists only while
+the vault is unlocked; and the token changes on every unlock.
+
+Treat the token as a spam filter, not an authenticator. The gate that matters
+is the approval prompt in section 4.
 
 Because peer identity cannot be trusted, the real gate is the third one: the
 app asks the user. See section 4. Authentication decides *which process may
@@ -114,9 +128,13 @@ extension is handed nothing to copy.
 
 ## 5. When the app is locked or not running
 
-The host never unlocks anything and never prompts for the PIN; it has no crypto
-state of its own and no access to the vault key, even though it links
-`lib/core/crypto/` to read the file format.
+The host never unlocks anything and never prompts for the PIN. It has no crypto
+at all: because the app answers every request from entries it has already
+decrypted in memory, the host never touches `vault.vfy` and does not link
+`lib/core/crypto/`. SPEC.md's "no duplicated crypto" paragraph is therefore
+moot rather than satisfied — there is no second copy because there is no copy.
+The host does import `lib/core/extension/bridge_protocol.dart` from the same
+package, which is only the wire format.
 
 - App unlocked: request proceeds to the approval prompt.
 - App running but locked: the app refuses and returns `locked`. The extension
@@ -210,3 +228,15 @@ separately installed Vaultify desktop app to do anything.
 - [Improve extension security, Chrome for Developers](https://developer.chrome.com/docs/extensions/develop/migrate/improve-security)
 - [content_security_policy, MDN](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/content_security_policy)
 - [w3c/webextensions issue 418: fetch event in service worker can bypass the limitation of extension's CSP](https://github.com/w3c/webextensions/issues/418)
+
+## Verified during implementation (2026-12-01)
+
+- `dart compile exe host/vaultify_host.dart` builds a 6.4 MB console binary
+  from the Flutter package: `package:vaultify/core/extension/bridge_protocol.dart`
+  imports only `dart:*`, so nothing Flutter is pulled in.
+- The host's stdout carries framed messages and nothing else. Fed one framed
+  lookup with no app running, it wrote exactly 44 bytes — a 4-byte length of 40
+  followed by `{"v":1,"ok":false,"error":"unavailable"}` — printed no banner,
+  wrote nothing to stderr and exited 0. This settles the last open question
+  from SPEC.md's planning notes: a `dart compile exe` binary does not pollute
+  the protocol stream.
