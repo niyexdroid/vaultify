@@ -1,0 +1,212 @@
+# Extension security design (milestone 12)
+
+Settled 2026-12-01. This document answers the open questions SPEC.md
+milestone 12 requires to be settled before any extension code is written.
+Where a question could not be answered from a primary source, that is said
+plainly and the design is built so the answer does not matter.
+
+The shape being secured: a Manifest V3 extension talks to a small native
+messaging host (`vaultify_host.exe`, built with `dart compile exe`); the host
+talks to the running Flutter app over a local channel; the app is the only
+process that unlocks the vault. The extension gets one entry at a time and
+never the vault.
+
+## 1. Trust model
+
+Trusted: the Flutter app, and the operating system user account it runs as.
+
+Not trusted: the extension, the host process, and every other process running
+as the same user. Native messaging gives no cryptographic identity, a local
+pipe or socket can be opened by any local process, and store updates ship
+silently. So the design assumes the extension and the host can be replaced by
+something hostile at any time, and limits what that buys the attacker to
+"one entry the user visibly approved".
+
+Out of scope, as for the rest of Vaultify: malware running as the user with a
+keylogger or debugger attached to the app. Nothing in a desktop password
+manager survives that, and pretending otherwise would shape the design wrongly.
+
+## 2. How the host authenticates to the app
+
+The channel is a Windows named pipe (`\\.\pipe\vaultify.<sid>`, created with a
+DACL granting access only to the owning user SID) and, on macOS, a unix domain
+socket inside the app's own container directory with mode 0600. The app is the
+server and creates the channel only while the vault is unlocked.
+
+OS-level access control is the first gate: another user, and a sandboxed
+process without access to that path, cannot connect at all.
+
+Peer identity is the second gate, and it is deliberately weak by design,
+because it cannot be strong. The app reads the connecting process id
+(`GetNamedPipeClientProcessId` on Windows, `LOCAL_PEERPID` via `getsockopt` on
+macOS) and the peer's executable path, and requires that path to be the host
+binary inside Vaultify's own install directory. This stops an accidental or
+careless connection by unrelated software. It does not stop a determined local
+attacker, who can replace the host binary or inject into it; code signing
+checks on the peer would raise that bar on Windows but are not available on an
+unsigned build, so no such check is claimed.
+
+Because peer identity cannot be trusted, the real gate is the third one: the
+app asks the user. See section 4. Authentication decides *which process may
+speak*; approval decides *what it may have*. The security of the feature rests
+on approval, not on authentication.
+
+Rate limit: the app accepts at most one connection at a time and at most ten
+requests a minute, then stops answering for a minute. This keeps a hostile host
+from grinding through entry names.
+
+## 3. Matching an entry to a site, without browsing history
+
+Nothing about the user's browsing is ever stored, by the extension, the host or
+the app. No history, no visit counts, no "last used on" field. Requests are
+answered and forgotten; the host keeps no log and no cache, and the app records
+nothing to disk about them.
+
+What the extension sends is the registrable domain of the page's origin only
+(`login.example.co.uk` reduced to `example.co.uk`), never the full URL, never a
+path or query string. The Public Suffix List rules for this are embedded in the
+extension at build time rather than fetched, since the app takes no network
+access.
+
+`Entry` today has `name`, `username`, `password` and an optional TOTP secret;
+it has no site field, and this milestone does not add one. Matching is done in
+the app, over the decrypted entry names already in memory: an entry matches
+when its name, lowercased and stripped of spaces, equals the registrable domain
+or equals the domain's first label (so an entry named "GitHub" matches
+`github.com`). Nothing fuzzier. If a later milestone adds an explicit site
+field to the vault format, it supersedes this rule; until then, no file format
+change and no migration.
+
+Look-alike domains. The app matches on the registrable domain it was handed, so
+`githab.com` simply finds no entry named `githab` and the answer is "no match" —
+the attack does not get a GitHub password by asking for one. The remaining risk
+is the user themselves saving an entry named after the look-alike domain, which
+no local check can detect. Two things reduce the damage: the approval prompt
+shows the exact domain that asked, in full, beside the entry name it would
+release, so a wrong domain is visible at the moment of approval; and a
+punycode/IDN domain is shown in its `xn--` form as well as its display form, so
+a homograph cannot hide inside the prompt.
+
+## 4. Approval: unlocked is not enough
+
+Filling an entry always needs an explicit in-app approval, not merely an
+unlocked vault. The app raises a prompt naming the asking domain and the entry,
+and releases nothing until the user confirms. There is no "remember this
+choice", no allowlist and no silent path, because every one of those turns a
+compromised extension back into a vault dump: an extension that can ask
+silently can ask three thousand times.
+
+Searching is held to the same rule. The extension never receives a list of
+entry names. It asks about one domain and learns only whether the user approved
+an answer for it. "Search the vault" in the extension UI therefore means
+"ask about the site you are on", which is all the autofill case needs.
+
+What a single approval releases: the username, the password, and — if asked for
+separately and approved separately — the current TOTP code. Never the TOTP
+secret itself, only the six digits for the current window, so a hostile
+extension cannot walk off with the ability to generate future codes. Never the
+entry id, the created/updated dates, or any other entry.
+
+Clipboard copies initiated from the extension are performed by the app, not by
+the extension, so they go through the existing `ClipboardGuard` and
+`sensitive_clipboard` paths and clear on the same timer as an in-app copy. The
+extension is handed nothing to copy.
+
+## 5. When the app is locked or not running
+
+The host never unlocks anything and never prompts for the PIN; it has no crypto
+state of its own and no access to the vault key, even though it links
+`lib/core/crypto/` to read the file format.
+
+- App unlocked: request proceeds to the approval prompt.
+- App running but locked: the app refuses and returns `locked`. The extension
+  shows "Vaultify is locked — unlock it to continue" and nothing else. It does
+  not and cannot offer to unlock.
+- App not running: the channel does not exist, the connect fails, and the host
+  returns `unavailable`. The extension shows "Vaultify is not running". The
+  host does not launch the app; auto-launching a GUI app from a browser-spawned
+  child process is exactly the behaviour the console-subsystem host exists to
+  avoid, and it would also let a web page cause a window to appear.
+- Vaultify not installed: the native messaging manifest is absent, the browser
+  cannot find a host, and the extension says so. This is accepted.
+
+A refusal is the same shape of answer whether an entry exists, matches, or was
+declined: the extension cannot tell "no such entry" from "user said no", so
+probing learns nothing beyond what the user saw and decided.
+
+## 6. The no-network property is not platform-guaranteed
+
+The honest answer to the question SPEC.md raised: no primary source confirms
+that `content_security_policy.extension_pages` with `connect-src 'none'`
+constrains the service worker's own `fetch`. Chrome's documentation says the
+extension-pages policy covers page and worker contexts, but its statements
+about `fetch` are about host permissions and CORS, not about CSP, and the
+W3C WebExtensions group has an open issue titled "fetch event in service worker
+can bypass the limitation of extension's CSP". Content scripts are a separate
+matter and definitely escape it: they run under the host page's CSP, not the
+extension's.
+
+So the design does not rely on CSP for the no-network claim. It does three
+things instead:
+
+1. Ship `connect-src 'none'` under `extension_pages` anyway — free, and it
+   blocks the straightforward case.
+2. Declare no `host_permissions` at all and no optional ones, so the only
+   requests the extension can make without CORS cooperation are to itself.
+   (A server that sets permissive CORS headers defeats this; see point 3.)
+3. Treat exfiltration as possible and make it worthless. The extension only
+   ever holds one approved entry, for as long as it takes to fill one form.
+   That is the whole point of the one-entry-at-a-time design, and it is what
+   actually bounds the damage.
+
+The milestone's own done-check should include a direct test: a service worker
+`fetch` to a CORS-permissive endpoint, with `connect-src 'none'` set, run on
+current Chrome and Edge, and the result written down here. Until that test is
+run, the README and store listings must not claim the extension *cannot* reach
+the network — only that it does not, and that it carries no vault data to send.
+
+## 7. Store listings and data collection
+
+The app itself stays offline; nothing in this milestone adds network access to
+the Flutter app, so `docs/privacy.html` keeps its "collects nothing" position
+for the app.
+
+Chrome Web Store data disclosures, for the extension listing:
+
+- Personally identifiable information: no.
+- Authentication information: **yes — used, not collected.** The extension
+  handles one password or one-time code at a time to fill a form on the page
+  the user is on. It is held in memory for that fill and not stored.
+- Health, financial, personal communications, location, web history, user
+  activity, website content: no.
+- All three certifications are true and will be checked: data is not sold or
+  transferred to third parties, is not used or transferred for any purpose
+  unrelated to the item's single purpose, and is not used to determine
+  creditworthiness or for lending.
+- Single purpose statement: "Fills a login from the user's own locally
+  installed Vaultify vault."
+- Permission justifications: `nativeMessaging` to reach the installed Vaultify
+  app; `activeTab` and `scripting` to fill the form on the tab the user
+  invoked it on. No `tabs`, no `history`, no host permissions, no remote code.
+
+Microsoft Partner Center asks the same questions in its own form and gets the
+same answers; its listing must also state that the extension requires the
+separately installed Vaultify desktop app to do anything.
+
+## 8. What this design accepts
+
+- A local attacker already running code as the user can impersonate the host.
+  They gain the ability to raise approval prompts, not to read the vault.
+- A hostile extension update can ask for an entry on the domain the user is
+  visiting, and gets it if the user approves. One entry, visibly.
+- The user can be fooled by their own entry named after a look-alike domain.
+- The no-network property of the extension package is a property of what the
+  code does, enforced by review of a small codebase, not a guarantee from the
+  browser — until section 6's test says otherwise.
+
+## Sources consulted for section 6
+
+- [Manifest - Content Security Policy, Chrome for Developers](https://developer.chrome.com/docs/extensions/mv3/manifest/content_security_policy/)
+- [Improve extension security, Chrome for Developers](https://developer.chrome.com/docs/extensions/develop/migrate/improve-security)
+- [content_security_policy, MDN](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/content_security_policy)
+- [w3c/webextensions issue 418: fetch event in service worker can bypass the limitation of extension's CSP](https://github.com/w3c/webextensions/issues/418)
