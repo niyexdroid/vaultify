@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Vaultify</title>
+<style>
+  /* Browser extension popup: plain CSS, no fonts or styles fetched, since
+     the extension makes no network requests of any kind. */
+  :root { color-scheme: light dark; }
+  body { font: 13px system-ui, sans-serif; margin: 0; padding: 12px; width: 240px; }
+  h1 { font-size: 13px; margin: 0 0 2px; }
+  .domain { color: GrayText; margin-bottom: 10px; word-break: break-all; }
+  button { display: block; width: 100%; padding: 7px; margin-bottom: 6px; font: inherit; }
+  .status { margin-top: 8px; min-height: 2.4em; }
+  .code { font: 20px ui-monospace, monospace; letter-spacing: 2px; }
+</style>
+<h1>Vaultify</h1>
+<div class="domain" id="domain">…</div>
+<button id="fill">Fill login</button>
+<button id="code">Show two-factor code</button>
+<div class="status" id="status"></div>
+<script type="module" src="dist/popup.js"></script>

@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Vaultify",
+  "version": "0.1.0",
+  "description": "Fills a login from your own locally installed Vaultify vault.",
+  "permissions": ["nativeMessaging", "activeTab", "scripting"],
+  "action": {
+    "default_title": "Vaultify",
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'none'"
+  }
+}
