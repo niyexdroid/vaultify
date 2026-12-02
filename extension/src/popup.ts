@@ -8,7 +8,14 @@ import { ask, errorText, registrableDomain } from './bridge.js';
 const domainText = document.getElementById('domain') as HTMLDivElement;
 const fillButton = document.getElementById('fill') as HTMLButtonElement;
 const codeButton = document.getElementById('code') as HTMLButtonElement;
+const copyPasswordButton = document.getElementById(
+  'copy-password',
+) as HTMLButtonElement;
+const copyCodeButton = document.getElementById(
+  'copy-code',
+) as HTMLButtonElement;
 const status = document.getElementById('status') as HTMLDivElement;
+const buttons = [fillButton, codeButton, copyPasswordButton, copyCodeButton];
 
 let tabId: number | undefined;
 let domain: string | null = null;
@@ -22,8 +29,7 @@ async function init(): Promise<void> {
   if (domain === null) {
     domainText.textContent = 'Not a website';
     say('Open a site to fill a login for it.');
-    fillButton.disabled = true;
-    codeButton.disabled = true;
+    for (const button of buttons) button.disabled = true;
     return;
   }
   domainText.textContent = domain;
@@ -34,8 +40,7 @@ function say(text: string): void {
 }
 
 function busy(on: boolean): void {
-  fillButton.disabled = on;
-  codeButton.disabled = on;
+  for (const button of buttons) button.disabled = on;
   if (on) say('Waiting for you to approve this in Vaultify…');
 }
 
@@ -78,6 +83,29 @@ codeButton.addEventListener('click', async () => {
   left.textContent = `${reply.secondsLeft ?? 0}s left`;
   status.append(code, left);
 });
+
+// Browser extension bridge: copy to clipboard. The extension is handed
+// nothing: Vaultify copies the password or the current code itself, so the
+// value goes through the app's clipboard clearing timer and never reaches
+// this page. See EXTENSION-SECURITY.md section 4.
+async function copy(op: 'copy_password' | 'copy_code'): Promise<void> {
+  if (domain === null) return;
+  busy(true);
+  const reply = await ask(op, domain);
+  busy(false);
+  if (reply.ok !== true || reply.copied !== true) {
+    say(errorText(reply.error));
+    return;
+  }
+  say(
+    op === 'copy_code'
+      ? 'Code copied by Vaultify. It clears on the usual timer.'
+      : 'Password copied by Vaultify. It clears on the usual timer.',
+  );
+}
+
+copyPasswordButton.addEventListener('click', () => void copy('copy_password'));
+copyCodeButton.addEventListener('click', () => void copy('copy_code'));
 
 // Browser extension bridge: the injected filler. It is serialised into the
 // page by chrome.scripting, so it must stay self-contained — no imports and

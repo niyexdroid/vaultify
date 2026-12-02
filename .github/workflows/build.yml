@@ -75,6 +75,15 @@ jobs:
       - run: flutter pub get
       - name: Build the app
         run: flutter build windows --release ${{ needs.version.outputs.args }}
+      # Browser extension bridge: the native messaging host. The installer
+      # drops it beside vaultify.exe and registers it for Chrome and Edge, so
+      # it has to exist before ISCC runs.
+      - name: Build the native messaging host
+        shell: bash
+        # `dart compile exe` will not create the output folder itself.
+        run: |
+          mkdir -p build/host
+          dart compile exe host/vaultify_host.dart -o build/host/vaultify_host.exe
       - name: Pack the installer
         shell: bash
         # Git Bash rewrites arguments that look like Unix paths, which turned

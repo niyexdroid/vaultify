@@ -260,4 +260,37 @@ void main() {
       );
     });
   });
+
+  // Clipboard copy op: the reply says "done" and carries no secret at all.
+  group('clipboard copy op', () {
+    test('the copy ops are accepted requests', () {
+      for (final op in <String>[opCopyPassword, opCopyCode]) {
+        final request = BridgeRequest.fromJson(
+          BridgeRequest(op: op, domain: 'github.com').toJson(),
+        );
+        expect(request.op, op);
+      }
+    });
+
+    test('a copied reply round-trips and holds nothing else', () {
+      final json = const BridgeResponse.copied().toJson();
+      expect(json['copied'], isTrue);
+      expect(json.containsKey('password'), isFalse);
+      expect(json.containsKey('username'), isFalse);
+      expect(json.containsKey('code'), isFalse);
+      final back = BridgeResponse.fromJson(json);
+      expect(back.ok, isTrue);
+      expect(back.copied, isTrue);
+      expect(back.password, isNull);
+      expect(back.code, isNull);
+    });
+
+    test('other replies are not copies', () {
+      expect(
+        const BridgeResponse.login(username: 'a', password: 'b').copied,
+        isFalse,
+      );
+      expect(const BridgeResponse.failed(BridgeError.busy).copied, isFalse);
+    });
+  });
 }

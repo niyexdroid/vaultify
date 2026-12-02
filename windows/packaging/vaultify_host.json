@@ -1,0 +1,9 @@
+{
+  "name": "app.vaultify.host",
+  "description": "Vaultify browser connection",
+  "path": "vaultify_host.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://PUBLISHED_EXTENSION_ID_GOES_HERE/"
+  ]
+}

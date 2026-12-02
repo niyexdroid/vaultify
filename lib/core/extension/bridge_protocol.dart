@@ -27,6 +27,25 @@ const String opLookup = 'lookup';
 /// two-factor code. Never returns the secret itself.
 const String opTotp = 'totp';
 
+/// Browser extension bridge: ask the app to put a site's password on the
+/// clipboard itself. The password never crosses the wire: the app copies it
+/// through its own ClipboardGuard, so it clears on the same timer as an
+/// in-app copy and the extension is handed nothing to copy.
+/// See EXTENSION-SECURITY.md section 4.
+const String opCopyPassword = 'copy_password';
+
+/// Browser extension bridge: the same, for the current two-factor code.
+const String opCopyCode = 'copy_code';
+
+/// Browser extension bridge: every op the wire accepts. One list, so the
+/// app and the host agree on what is valid.
+const Set<String> bridgeOps = <String>{
+  opLookup,
+  opTotp,
+  opCopyPassword,
+  opCopyCode,
+};
+
 /// Browser extension bridge: the only failure codes that cross the wire.
 /// "No match" covers both "no entry for that site" and "the user said no",
 /// on purpose: the extension must not be able to tell those apart, or it
@@ -132,7 +151,7 @@ class BridgeRequest {
       throw FormatException('wrong protocol version', json['v']);
     }
     final op = json['op'];
-    if (op != opLookup && op != opTotp) {
+    if (op is! String || !bridgeOps.contains(op)) {
       throw FormatException('unknown op', op);
     }
     final domain = json['domain'];
@@ -147,7 +166,7 @@ class BridgeRequest {
       throw const FormatException('bad token');
     }
     return BridgeRequest(
-      op: op as String,
+      op: op,
       domain: domain,
       token: token as String?,
     );
@@ -164,7 +183,18 @@ class BridgeResponse {
     required String this.password,
   }) : error = null,
        code = null,
-       secondsLeft = null;
+       secondsLeft = null,
+       copied = false;
+
+  /// The user approved a clipboard copy and the app has already done it.
+  /// Carries no secret at all — the point of the op.
+  const BridgeResponse.copied()
+    : error = null,
+      username = null,
+      password = null,
+      code = null,
+      secondsLeft = null,
+      copied = true;
 
   /// The user approved a two-factor code. [secondsLeft] lets the extension
   /// show the same countdown the app shows.
@@ -173,20 +203,25 @@ class BridgeResponse {
     required int this.secondsLeft,
   }) : error = null,
        username = null,
-       password = null;
+       password = null,
+       copied = false;
 
   /// A failure, with one of the [BridgeError] codes.
   const BridgeResponse.failed(String this.error)
     : username = null,
       password = null,
       code = null,
-      secondsLeft = null;
+      secondsLeft = null,
+      copied = false;
 
   final String? error;
   final String? username;
   final String? password;
   final String? code;
   final int? secondsLeft;
+
+  /// True when the app did the clipboard copy and sent back nothing else.
+  final bool copied;
 
   bool get ok => error == null;
 
@@ -198,6 +233,7 @@ class BridgeResponse {
     if (password != null) 'password': password,
     if (code != null) 'code': code,
     if (secondsLeft != null) 'secondsLeft': secondsLeft,
+    if (copied) 'copied': true,
   };
 
   /// Parses a reply. The host checks replies too: the app is trusted, but a
@@ -213,6 +249,7 @@ class BridgeResponse {
       }
       return BridgeResponse.failed(error);
     }
+    if (json['copied'] == true) return const BridgeResponse.copied();
     final code = json['code'];
     if (code is String) {
       final secondsLeft = json['secondsLeft'];

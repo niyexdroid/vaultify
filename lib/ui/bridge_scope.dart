@@ -37,7 +37,12 @@ class BridgePrompt {
   final String domain;
   final String entryName;
 
-  bool get isCode => op == opTotp;
+  /// True when the request is about the two-factor code rather than the
+  /// login, whether it is sent to the browser or copied here.
+  bool get isCode => op == opTotp || op == opCopyCode;
+
+  /// True when the app does the clipboard copy itself and sends nothing.
+  bool get isCopy => op == opCopyPassword || op == opCopyCode;
 }
 
 /// Browser extension bridge: the approval gate. Holds the one request
@@ -91,7 +96,8 @@ Future<BridgeResponse> answerBridgeRequest(
     }
   }
   if (match == null) return const BridgeResponse.failed(BridgeError.noMatch);
-  if (request.op == opTotp && match.totp == null) {
+  final wantsCode = request.op == opTotp || request.op == opCopyCode;
+  if (wantsCode && match.totp == null) {
     return const BridgeResponse.failed(BridgeError.noMatch);
   }
 
@@ -109,13 +115,27 @@ Future<BridgeResponse> answerBridgeRequest(
     return const BridgeResponse.failed(BridgeError.locked);
   }
 
+  final String? liveCode = wantsCode
+      ? await totpCode(match.totp!, ref.read(clockProvider)())
+      : null;
+
+  // Clipboard copy from the extension: the app copies, so the value goes
+  // through ClipboardGuard and clears on the Options timer exactly like an
+  // in-app copy. The reply carries nothing but "done".
+  if (request.op == opCopyPassword || request.op == opCopyCode) {
+    await ref.read(clipboardGuardProvider).copyPassword(
+          liveCode ?? match.password,
+          ref.read(sessionProvider).requireValue.settings
+              .clipboardClearSeconds,
+        );
+    return const BridgeResponse.copied();
+  }
+
   if (request.op == opTotp) {
-    final secret = match.totp!;
-    final now = ref.read(clockProvider)();
     // Only the digits of the current window, never the secret itself.
     return BridgeResponse.code(
-      code: await totpCode(secret, now),
-      secondsLeft: totpSecondsLeft(secret, now),
+      code: liveCode!,
+      secondsLeft: totpSecondsLeft(match.totp!, ref.read(clockProvider)()),
     );
   }
   return BridgeResponse.login(
@@ -206,8 +226,28 @@ class _BridgeApprovalDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final title = prompt.isCopy
+        ? (prompt.isCode ? 'Copy a code?' : 'Copy this password?')
+        : (prompt.isCode ? 'Send a code?' : 'Fill this login?');
+    final String what;
+    if (prompt.isCopy) {
+      what = prompt.isCode
+          ? 'Vaultify would copy the current two-factor code from '
+                '"${prompt.entryName}" to your clipboard.'
+          : 'Vaultify would copy the password saved as '
+                '"${prompt.entryName}" to your clipboard.';
+    } else {
+      what = prompt.isCode
+          ? 'Vaultify would send the current two-factor code from '
+                '"${prompt.entryName}".'
+          : 'Vaultify would send the username and password saved as '
+                '"${prompt.entryName}".';
+    }
+    final confirm = prompt.isCopy
+        ? (prompt.isCode ? 'Copy code' : 'Copy')
+        : (prompt.isCode ? 'Send code' : 'Fill');
     return AlertDialog(
-      title: Text(prompt.isCode ? 'Send a code?' : 'Fill this login?'),
+      title: Text(title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,17 +256,14 @@ class _BridgeApprovalDialog extends StatelessWidget {
           const SizedBox(height: Space.x1),
           Text(prompt.domain, style: text.titleMedium),
           const SizedBox(height: Space.x2),
-          Text(
-            prompt.isCode
-                ? 'Vaultify would send the current two-factor code from '
-                      '"${prompt.entryName}".'
-                : 'Vaultify would send the username and password saved as '
-                      '"${prompt.entryName}".',
-            style: text.bodyMedium,
-          ),
+          Text(what, style: text.bodyMedium),
           const SizedBox(height: Space.x2),
           Text(
-            'Check the site name matches. Nothing else is sent.',
+            prompt.isCopy
+                ? 'Check the site name matches. The browser is sent '
+                      'nothing; it is copied here, and clears on the usual '
+                      'timer.'
+                : 'Check the site name matches. Nothing else is sent.',
             style: text.bodySmall,
           ),
         ],
@@ -238,7 +275,7 @@ class _BridgeApprovalDialog extends StatelessWidget {
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(prompt.isCode ? 'Send code' : 'Fill'),
+          child: Text(confirm),
         ),
       ],
     );

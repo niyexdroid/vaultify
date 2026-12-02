@@ -2,6 +2,8 @@
 ; Vaultify-<version>-Setup.exe. Built by .github/workflows/build.yml on a
 ; version tag, or locally with:
 ;   flutter build windows --release
+;   mkdir build\host
+;   dart compile exe host/vaultify_host.dart -o build/host/vaultify_host.exe
 ;   iscc windows\packaging\vaultify.iss /DAppVersion=1.0.0
 
 #ifndef AppVersion
@@ -16,6 +18,14 @@
 #ifndef SourceDir
   #define SourceDir "..\..\build\windows\x64\runner\Release"
 #endif
+
+; Browser extension bridge: where `dart compile exe` leaves the native
+; messaging host, and the host name the manifest and the extension share.
+#ifndef HostExe
+  #define HostExe "..\..\build\host\vaultify_host.exe"
+#endif
+#define HostName "app.vaultify.host"
+
 
 [Setup]
 ; AppId must never change, or upgrades install side by side instead of replacing.
@@ -52,6 +62,19 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; The whole Flutter bundle: exe, DLLs and the data folder with fonts and assets.
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Browser extension bridge: the native messaging host binary and its manifest.
+; The manifest's "path" is relative to itself, so one file serves both a
+; per-user and an all-users install.
+Source: "{#HostExe}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "vaultify_host.json"; DestDir: "{app}"; Flags: ignoreversion
+
+[Registry]
+; Browser extension bridge: where Chrome and Edge look for the host manifest.
+; HKA is HKCU for a per-user install and HKLM for an all-users one, matching
+; PrivilegesRequired above. uninsdeletekey takes both keys away on uninstall,
+; so an uninstalled Vaultify leaves no browser connection behind.
+Root: HKA; Subkey: "Software\Google\Chrome\NativeMessagingHosts\{#HostName}"; ValueType: string; ValueName: ""; ValueData: "{app}\vaultify_host.json"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\{#HostName}"; ValueType: string; ValueName: ""; ValueData: "{app}\vaultify_host.json"; Flags: uninsdeletekey
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"

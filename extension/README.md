@@ -14,6 +14,10 @@ is in [EXTENSION-SECURITY.md](../EXTENSION-SECURITY.md).
   domain, then fills the username and password into the page's login form.
 - **Show two-factor code** — asks for the current six digits and the seconds
   left. The secret itself never leaves the app.
+- **Copy password** and **Copy two-factor code** — Vaultify does the copying
+  itself, so the value goes through the app's clipboard clearing timer exactly
+  like an in-app copy. The extension is handed nothing to copy and never sees
+  the value.
 
 Each request raises an approval prompt inside Vaultify. There is no
 "remember this choice" and no allowlist, by design.
@@ -44,6 +48,12 @@ Then load `extension/` as an unpacked extension (`chrome://extensions` or
 `edge://extensions`, Developer mode, "Load unpacked"). The packaged upload is
 this folder without `node_modules`, `src` and `test`.
 
-The host side is `host/vaultify_host.dart`; the installer registers it under
-`NativeMessagingHosts` as `app.vaultify.host`, and that manifest's
-`allowed_origins` must list this extension's published ID before release.
+The host side is `host/vaultify_host.dart`. The Windows installer builds it,
+drops it and `vaultify_host.json` into the install folder, and points Chrome
+and Edge at that manifest through `NativeMessagingHosts` registry values that
+uninstalling removes — see [windows/packaging/README.md](../windows/packaging/README.md).
+That manifest's `allowed_origins` must list this extension's published ID
+before release; the shipped value is a loud placeholder until then.
+
+On macOS there is no installer (the app ships as a drag-to-Applications disk
+image), so the manifest is not yet installed there.

@@ -19,7 +19,13 @@ export type BridgeReply = {
   password?: string;
   code?: string;
   secondsLeft?: number;
+  copied?: boolean;
 };
+
+/// Browser extension bridge: the ops the app answers. The two copy ops send
+/// no secret back — the app puts the value on the clipboard itself, through
+/// its own clearing timer, so the extension never touches it.
+export type BridgeOp = 'lookup' | 'totp' | 'copy_password' | 'copy_code';
 
 // Browser extension bridge: multi-part public suffixes.
 // shortcut: a short list instead of the full Public Suffix List, so a site
@@ -60,10 +66,7 @@ export function registrableDomain(url: string): string | null {
 /// Browser extension bridge: one request, one reply. Chrome spawns the host
 /// per message and does the length prefixing, so there is no connection to
 /// keep and nothing cached between asks.
-export async function ask(
-  op: 'lookup' | 'totp',
-  domain: string,
-): Promise<BridgeReply> {
+export async function ask(op: BridgeOp, domain: string): Promise<BridgeReply> {
   let reply: unknown;
   try {
     reply = await chrome.runtime.sendNativeMessage(hostName, {

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaultify/core/extension/bridge_protocol.dart';
 import 'package:vaultify/core/totp/totp.dart';
@@ -68,6 +69,28 @@ void main() {
     await tester.pumpAndSettle();
     await settle(tester);
     return repo;
+  }
+
+  // Clipboard: records what the app copies, so a copy done by the app is
+  // visible to the test.
+  List<String> watchClipboard(WidgetTester tester) {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    return copied;
   }
 
   Map<String, Object?> readHandshake() =>
@@ -170,6 +193,62 @@ void main() {
     expect(reply.code, await totpCode(secret, now));
     expect(reply.secondsLeft, totpSecondsLeft(secret, now));
     expect(reply.toJson().toString(), isNot(contains(base32Encode(secret.key))));
+  });
+
+  // Clipboard copy from the extension: the app does the copy, so the value
+  // lands on the clipboard here and nothing of it crosses the wire.
+  testWidgets('an approved copy puts the password on the app clipboard', (
+    tester,
+  ) async {
+    await openUnlocked(tester, entries: [entry('GitHub')]);
+    final copied = watchClipboard(tester);
+    final reply = await ask(
+      tester,
+      op: opCopyPassword,
+      answer: () async {
+        expect(find.text('Copy this password?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Copy'));
+        await tester.pumpAndSettle();
+      },
+    );
+    expect(reply.ok, isTrue);
+    expect(reply.copied, isTrue);
+    expect(reply.toJson().toString(), isNot(contains('hunter2')));
+    expect(copied, ['hunter2']);
+  });
+
+  testWidgets('an approved copy puts the current code on the clipboard', (
+    tester,
+  ) async {
+    final secret = TotpSecret(key: List<int>.filled(20, 7));
+    await openUnlocked(tester, entries: [entry('GitHub', totp: secret)]);
+    final copied = watchClipboard(tester);
+    final reply = await ask(
+      tester,
+      op: opCopyCode,
+      answer: () async {
+        expect(find.text('Copy a code?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Copy code'));
+        await tester.pumpAndSettle();
+      },
+    );
+    expect(reply.copied, isTrue);
+    expect(copied, [await totpCode(secret, now)]);
+  });
+
+  testWidgets('a declined copy copies nothing', (tester) async {
+    await openUnlocked(tester, entries: [entry('GitHub')]);
+    final copied = watchClipboard(tester);
+    final reply = await ask(
+      tester,
+      op: opCopyPassword,
+      answer: () async {
+        await tester.tap(find.widgetWithText(TextButton, 'Not now'));
+        await tester.pumpAndSettle();
+      },
+    );
+    expect(reply.error, BridgeError.noMatch);
+    expect(copied, isEmpty);
   });
 
   testWidgets('a code is refused when the entry has no two-factor secret', (
