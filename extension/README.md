@@ -1,6 +1,6 @@
 # Vaultify browser extension
 
-A read-only companion for Chrome and Edge on Windows and macOS. It searches
+A read-only companion for Chrome and Edge on Windows. It searches
 nothing and stores nothing: it asks the installed Vaultify app about the one
 site you are on, and the app asks you to approve before it answers.
 
@@ -55,5 +55,6 @@ uninstalling removes — see [windows/packaging/README.md](../windows/packaging/
 That manifest's `allowed_origins` must list this extension's published ID
 before release; the shipped value is a loud placeholder until then.
 
-On macOS there is no installer (the app ships as a drag-to-Applications disk
-image), so the manifest is not yet installed there.
+macOS is not supported. The app sandbox blocks the bridge three separate
+ways, so the Vaultify app does not answer the extension there at all — see
+section 9 of the security design.

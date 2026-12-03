@@ -222,6 +222,44 @@ separately installed Vaultify desktop app to do anything.
   code does, enforced by review of a small codebase, not a guarantee from the
   browser — until section 6's test says otherwise.
 
+## 9. Windows only: why macOS is gated off (2026-12-03)
+
+The bridge is enabled on Windows alone. `bridgeEnabledProvider` in
+`lib/ui/bridge_scope.dart` tests `Platform.isWindows`, not "is desktop".
+
+macOS is not merely unfinished, it is blocked three separate ways by the app
+sandbox, and all three would have to be answered together:
+
+1. `macos/Runner/Release.entitlements` sets `com.apple.security.app-sandbox`
+   and does not grant `com.apple.security.network.server`, so
+   `ServerSocket.bind` fails in a release build. `BridgeScope._start` catches
+   and swallows that failure, which is why it never looked broken.
+   `DebugProfile.entitlements` does grant `network.server`, which is why it
+   never showed up in local development either.
+2. A sandboxed app's `HOME` is its container, so `bridgeFile()` writes
+   `bridge.json` under
+   `~/Library/Containers/app.vaultify.vaultify/Data/Library/Application Support/Vaultify/`.
+   The host is spawned by the browser outside that container and reads the
+   real `~/Library/Application Support/Vaultify/`. The two paths never meet.
+3. A sandboxed app cannot write the browser manifest into
+   `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/`; that
+   write is redirected into the container, so no browser ever sees it.
+
+Granting `network.server` answers only the first, so it is not a real option.
+
+**The trade taken.** Keep the sandbox, gate the bridge. The sandbox is real
+containment for the whole app, and giving it up to serve a platform SPEC.md
+already ships as an unsigned preview is the wrong direction. It would also not
+finish the job: there is no macOS installer, so registration would become
+app-written manifest files, removal on delete, and a path that breaks whenever
+the user moves the bundle — a milestone of its own. The gate also removes a
+genuine defect, because macOS today behaves as if a browser connection were
+possible when none is.
+
+**Reversible.** If macOS becomes a supported platform, the follow-up is the
+`network.server` entitlement, a handshake path both sides agree on, and
+runtime self-registration of the manifest.
+
 ## Sources consulted for section 6
 
 - [Manifest - Content Security Policy, Chrome for Developers](https://developer.chrome.com/docs/extensions/mv3/manifest/content_security_policy/)

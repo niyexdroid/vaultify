@@ -15,9 +15,13 @@ import 'theme.dart';
 import 'vault_entries.dart';
 
 /// Browser extension bridge: whether this build answers the extension at
-/// all. Desktop only — mobile browsers cannot load extensions, and there is
-/// no native messaging host there. Tests override it.
-final bridgeEnabledProvider = Provider<bool>((ref) => isDesktop);
+/// all. Windows only. Mobile browsers cannot load extensions, and on macOS
+/// the app sandbox blocks the bridge three separate ways — no
+/// `network.server` entitlement, a container-relative handshake path the
+/// browser-spawned host cannot reach, and no way to write the browser's
+/// NativeMessagingHosts manifest. Keeping the sandbox and gating here is the
+/// decision; see EXTENSION-SECURITY.md section 9. Tests override it.
+final bridgeEnabledProvider = Provider<bool>((ref) => Platform.isWindows);
 
 /// Browser extension bridge: where the handshake file goes. A provider so
 /// tests can point it at a temp folder instead of the real app data folder.
