@@ -29,6 +29,7 @@ void main() {
   Future<BridgeServer> started({
     BridgeHandler? handler,
     DateTime Function()? clock,
+    Duration? idleDeadline,
   }) async {
     final made = BridgeServer(
       handler ??
@@ -41,6 +42,7 @@ void main() {
           },
       handshakeFile: handshake,
       clock: clock,
+      idleDeadline: idleDeadline,
     );
     server = made;
     await made.start();
@@ -160,6 +162,56 @@ void main() {
     expect((await ask(s)).error, BridgeError.busy);
     now = now.add(const Duration(minutes: 2));
     expect((await ask(s)).ok, isTrue);
+  });
+
+  // Browser extension bridge: silent-connection deadline. One connection is
+  // served at a time, so a local process that connects and says nothing must
+  // not hold the channel shut.
+  test('drops a connection that never sends a request', () async {
+    final s = await started(idleDeadline: const Duration(milliseconds: 100));
+    final silent = await Socket.connect(
+      InternetAddress.loopbackIPv4,
+      s.port!,
+    );
+    silent.listen((_) {}, onError: (Object _) {});
+    await Future.delayed(const Duration(milliseconds: 300));
+    // The channel is free again: this answers instead of coming back busy.
+    final reply = await ask(s);
+    expect(reply.error, isNull);
+    expect(reply.username, 'ada');
+    silent.destroy();
+  });
+
+  test('the deadline does not cut off a request being approved', () async {
+    final s = await started(
+      idleDeadline: const Duration(milliseconds: 50),
+      handler: (request) async {
+        // Stands in for the user taking their time over the approval prompt.
+        await Future.delayed(const Duration(milliseconds: 200));
+        return const BridgeResponse.login(username: 'ada', password: 'x');
+      },
+    );
+    final socket = await Socket.connect(InternetAddress.loopbackIPv4, s.port!);
+    final reader = FrameReader();
+    final frames = <Map<String, Object?>>[];
+    final done = socket.listen((chunk) {
+      frames.addAll(reader.addChunk(chunk));
+    }).asFuture<void>();
+    socket.add(
+      encodeFrame(
+        BridgeRequest(
+          op: opLookup,
+          domain: 'github.com',
+          token: readHandshake()['token'] as String,
+        ).toJson(),
+      ),
+    );
+    await socket.flush();
+    await Future.delayed(const Duration(milliseconds: 400));
+    socket.destroy();
+    await done.catchError((Object _) {});
+    expect(frames, isNotEmpty, reason: 'the deadline cut the reply off');
+    expect(BridgeResponse.fromJson(frames.first).username, 'ada');
   });
 
   test('lock removes the handshake file and the listener', () async {

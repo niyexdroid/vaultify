@@ -27,19 +27,32 @@ const int _maxRequestsPerWindow = 10;
 const Duration _rateWindow = Duration(minutes: 1);
 const Duration _penalty = Duration(minutes: 1);
 
+/// Browser extension bridge: how long a connection may sit without sending a
+/// request before the app drops it. Only one connection is served at a time,
+/// so a local process that connects and stays silent would otherwise hold the
+/// channel shut until the vault locks.
+const Duration _idleDeadline = Duration(seconds: 15);
+
 /// Browser extension bridge: the loopback listener and handshake file.
 class BridgeServer {
-  BridgeServer(this._handler, {File? handshakeFile, DateTime Function()? clock})
-    : _file = handshakeFile ?? bridgeFile(),
-      _now = clock ?? DateTime.now;
+  BridgeServer(
+    this._handler, {
+    File? handshakeFile,
+    DateTime Function()? clock,
+    Duration? idleDeadline,
+  }) : _file = handshakeFile ?? bridgeFile(),
+       _now = clock ?? DateTime.now,
+       _idle = idleDeadline ?? _idleDeadline;
 
   final BridgeHandler _handler;
   final File _file;
   final DateTime Function() _now;
+  final Duration _idle;
 
   ServerSocket? _socket;
   String? _token;
   Socket? _current;
+  Timer? _idleTimer;
   final List<DateTime> _recent = <DateTime>[];
   DateTime? _blockedUntil;
 
@@ -60,12 +73,24 @@ class BridgeServer {
       jsonEncode(<String, Object?>{'port': socket.port, 'token': _token}),
       flush: true,
     );
+    // The handshake token is what authenticates the host, so keep the file
+    // readable only by this user. On Windows the folder under LOCALAPPDATA is
+    // already per-user, and there is no chmod.
+    if (!Platform.isWindows) {
+      try {
+        await Process.run('chmod', <String>['600', _file.path]);
+      } on ProcessException {
+        // No chmod on this machine; the file stays at the default mode.
+      }
+    }
     socket.listen(_accept, onError: (Object _) {});
   }
 
   /// Browser extension bridge: stops listening and removes the handshake
   /// file. Called on lock and on app exit, so a locked app is unreachable.
   Future<void> stop() async {
+    _idleTimer?.cancel();
+    _idleTimer = null;
     _current?.destroy();
     _current = null;
     await _socket?.close();
@@ -89,9 +114,11 @@ class BridgeServer {
       return;
     }
     _current = socket;
+    _armIdleDeadline(socket);
     final reader = FrameReader();
     socket.listen(
       (chunk) async {
+        _idleTimer?.cancel();
         List<Map<String, Object?>> frames;
         try {
           frames = reader.addChunk(chunk);
@@ -104,6 +131,8 @@ class BridgeServer {
         for (final frame in frames) {
           _send(socket, await _answer(frame));
         }
+        // Answered; the next request gets its own deadline.
+        _armIdleDeadline(socket);
       },
       onError: (Object _) => _close(socket),
       onDone: () => _close(socket),
@@ -161,9 +190,21 @@ class BridgeServer {
     }
   }
 
+  /// Browser extension bridge: (re)starts the silent-connection deadline for
+  /// the connection being served.
+  void _armIdleDeadline(Socket socket) {
+    _idleTimer?.cancel();
+    if (_current != socket) return;
+    _idleTimer = Timer(_idle, () => _close(socket));
+  }
+
   void _close(Socket socket) {
     socket.destroy();
-    if (_current == socket) _current = null;
+    if (_current == socket) {
+      _current = null;
+      _idleTimer?.cancel();
+      _idleTimer = null;
+    }
   }
 }
 
